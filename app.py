@@ -125,3 +125,43 @@ return results
 
 
 
+#App Routes
+
+@app.route("/")
+def home():
+    return render_template("index.html")
+
+@app.route("/search", methods=[POST])
+def search():
+    city = request.form.get("city")
+    lat = request.form.get("lat")
+    lng = request.form.get("lng")
+    date = request.form.get("date")
+    time = request.form.get("time")
+
+    #Step 1: Resolve Location
+    #If city name is provided, geocode it via Nominatim
+    if not lat or not lng:
+        error = "Please enter a city name or coordinates."
+        return render_template("index.html", error=error)
+    #Step 2: get weather from Open-Meteo
+    cloud_cover, rating = get_weather(lat, lng)
+
+    #Step 3: Get planet positions using Ephem
+    planets = get_planet_date(lat, lng, date, time)
+
+    #Step 4: Send everything to the results page
+    return render_template(
+        "details.html",
+        city=city or f"{lat}, {lng}",
+        lat=lat,
+        lng=lng,
+        date=date,
+        time=time,
+        cloud_cover=cloud_cover,
+        rating=rating,
+        planets=planets
+    )
+
+    if __name__ == "__main__":
+        app.run(debug=True)
