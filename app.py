@@ -1,17 +1,75 @@
-#Imports, Flask, ephem (Python import for planets), datetime (for time)
+#Imports, Flask, ephem (Python import for planets), datetime (for time), sqlite3
 from flask import Flask, render_template, request
 import requests
 import ephem 
 from datetime import datetime
+import sqlite3
 app = Flask(__name__)
+DATABASE = "celestia.db"
+
+#Database
+def get_connection():
+    conn = sqlite3.connect(DATABASE)
+    connn.row_factory = sqlite3.Row 
+    return conn
+
+def init_db():
+    conn = get_connection()
+    cursor = conn.cursor()
+
+    cursor.execute("""
+        CREATE TABLE IF NOT EXISTS observations (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            city TEXT,
+            lat TEXT,
+            lng TEXT,
+            note TEXT NOT NULL,
+            date TEXT NOT NULL
+        )
+    """)
+
+    cursor.execute("""
+        CREATE TABLE IF NOT EXISTS reminders (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            planet TEXT NOT NULL,
+            reminder_datetime TEXT NOT NULL
+        )
+    """)
+
+    cursor.execute("""
+        CREATE TABLE IF NOT EXISTS search_history (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            city TEXT,
+            lat TEXT,
+            lng TEXT,
+            date TEXT,
+            time TEXT,
+            searched_at TEXT
+        )
+    """)
+
+    conn.commit()
+    conn.close()
+
+#Save Observation
+def save_observation(city, lat, lng, note, date):
+    conn = get_connection()
+    conn.execute("""
+        INSERT INTO observations (city, lat, lng, note, date)
+        VALUES (?, ?, ?, ?, ?)
+    """, (city, lat, lng, note, date))
+    conn.commit()
+    conn.close()
+
+
 
 #NOMINATIM - City name → Coordinates 
 def get_coordinates(city_name):
     url = "https://nominatim.openstreetmap.org/search"
     params = {
-        "q":      city_name,
+        "q": city_name,
         "format": "json",
-        "limit":  1
+        "limit": 1
     }
     headers = {"User-Agent": "Celestia/1.0"}
 
